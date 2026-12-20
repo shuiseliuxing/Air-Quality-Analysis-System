@@ -1,0 +1,95 @@
+# 敏感配置（数据库/Redis 密码、JWT 密钥、各 API Key）一律经环境变量注入，本文件不含明文密钥。
+# 本地运行：复制 .env.example 为 .env 填值，再用 ./start-backend.sh 启动（脚本会 source .env）。
+spring:
+  application:
+    name: AQAS
+  datasource:
+    # reWriteBatchedInserts: 让 JDBC 批量插入合并成多行 INSERT，数据文件解析入库依赖它
+    # stringtype=unspecified: JacksonTypeHandler 以字符串写 jsonb 列（如 file_upload.field_mapping），需让 PG 自行推断类型
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/aq01?reWriteBatchedInserts=true&stringtype=unspecified}
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+  data:
+    redis:
+      url: ${REDIS_URL}
+      # Valkey 宕机时 Lettuce 默认 ~60s 超时会拖垮每次对话/分析，收紧到 2s 以便快速降级回源
+      timeout: 2s
+      connect-timeout: 2s
+  servlet:
+    multipart:
+      max-file-size: 50MB
+      max-request-size: 50MB
+  ai:
+    model:
+      # 对话仍走手写的 DeepSeekService，只让 Spring AI 提供 embedding
+      chat: none
+      embedding: openai
+    openai:
+      # 阿里云百炼 OpenAI 兼容端点，拼上默认 embeddings-path=/v1/embeddings
+      base-url: https://dashscope.aliyuncs.com/compatible-mode
+      api-key: ${DASHSCOPE_API_KEY}
+      embedding:
+        options:
+          model: text-embedding-v4
+          # 与 vector_store.embedding 的列宽一致，v4 默认是 1024，必须显式指定
+          dimensions: 1536
+          encoding-format: float
+    vectorstore:
+      pgvector:
+        # 首次启动自动安装 hstore/uuid-ossp 扩展并建 vector_store 表
+        initialize-schema: true
+        index-type: HNSW
+        distance-type: COSINE_DISTANCE
+        dimensions: 1536
+        # 1.1.8 的 afterPropertiesSet 先校验再建表，全新库上开校验必然启动失败
+        schema-validation: false
+    retry:
+      # 默认 10 次 + 指数退避（初始 2s、倍数 5、上限 3min），Key 写错时上传线程会挂几分钟
+      max-attempts: 2
+      backoff:
+        initial-interval: 1s
+        multiplier: 2
+        max-interval: 5s
+
+mybatis-plus:
+  mapper-locations: classpath*:/mapper/**/*.xml
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+  global-config:
+    db-config:
+      id-type: auto
+      logic-delete-field: deleted
+      logic-delete-value: 1
+      logic-not-delete-value: 0
+
+jwt:
+  secret: ${JWT_SECRET}
+  expiration: 86400000
+
+file:
+  upload-dir: ${FILE_UPLOAD_DIR:uploads}
+
+deepseek:
+  api-key: ${DEEPSEEK_API_KEY}
+  base-url: https://api.deepseek.com
+  model: deepseek-flash
+  # 推理模型的思考阶段也计入 max-tokens：2048 知识库问答必现零回复，4096 在复杂分析报告场景仍会被思考耗尽
+  # deepseek-flash 思考模式官方默认 64K，这里设 16K 上限（仅为封顶，按实际用量计费）
+  max-tokens: 16384
+  temperature: 0.7
+
+qweather:
+  # JWT认证配置（敏感值经环境变量注入，见 .env.example）
+  api-host: ${QWEATHER_API_HOST}
+  jwt:
+    kid: ${QWEATHER_KID}
+    iss: ${QWEATHER_ISS}
+    sub: ${QWEATHER_SUB}
+    private-key-path: ${QWEATHER_PRIVATE_KEY_PATH}
+  # API路径（新版API基于api-host拼接：/airquality/v1、/weather/v1）
+  geo-url: https://${QWEATHER_API_HOST}/geo/v2
+
+server:
+  port: 8080

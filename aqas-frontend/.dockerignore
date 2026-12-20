@@ -1,0 +1,7 @@
+*
+!dist/
+!dist/**
+!nginx.conf
+node_modules/
+.git/
+src/

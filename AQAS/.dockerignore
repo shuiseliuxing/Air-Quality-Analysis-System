@@ -1,0 +1,12 @@
+*
+!target/
+target/*
+!target/AQAS-*.jar
+target/*.original
+.env
+.env.*
+.secrets/
+uploads/
+.git/
+.mvn/
+src/

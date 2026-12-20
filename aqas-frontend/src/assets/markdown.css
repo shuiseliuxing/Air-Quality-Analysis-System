@@ -1,0 +1,59 @@
+/* AI 输出 markdown 渲染样式，配色取自 Element Plus 主题（primary #409eff / 文本 #303133 / 边框 #e4e7ed） */
+.md-body { font-size: 14px; line-height: 1.75; color: #303133; word-break: break-word; }
+.md-body > :first-child { margin-top: 0; }
+.md-body > :last-child { margin-bottom: 0; }
+
+.md-body h1, .md-body h2, .md-body h3, .md-body h4, .md-body h5, .md-body h6 {
+  margin: 1em 0 .5em; font-weight: 600; line-height: 1.4; color: #303133;
+}
+.md-body h1 { font-size: 1.4em; }
+.md-body h2 { font-size: 1.25em; padding-bottom: .3em; border-bottom: 1px solid #e4e7ed; }
+.md-body h3 { font-size: 1.1em; }
+.md-body h4, .md-body h5, .md-body h6 { font-size: 1em; }
+
+.md-body p { margin: .5em 0; }
+.md-body ul, .md-body ol { margin: .5em 0; padding-left: 1.5em; }
+.md-body ul { list-style: disc; }
+.md-body ol { list-style: decimal; }
+.md-body li { margin: .25em 0; }
+.md-body li > ul, .md-body li > ol { margin: .2em 0; }
+.md-body li::marker { color: #409eff; }
+
+.md-body strong { font-weight: 600; }
+.md-body em { font-style: italic; }
+.md-body del { color: #909399; }
+
+.md-body a { color: #409eff; text-decoration: none; }
+.md-body a:hover { text-decoration: underline; }
+
+.md-body blockquote {
+  margin: .8em 0; padding: .5em .9em;
+  border-left: 3px solid #409eff; border-radius: 0 6px 6px 0;
+  background: #ecf5ff; color: #606266;
+}
+.md-body blockquote p { margin: .25em 0; }
+
+.md-body code {
+  font-family: Consolas, Monaco, 'Courier New', monospace;
+  font-size: .9em; padding: 2px 5px; border-radius: 4px;
+  background: #e8ecf3; color: #303133;
+}
+.md-body pre {
+  margin: .8em 0; padding: 12px 14px; border-radius: 8px;
+  background: #282c34; overflow-x: auto;
+}
+.md-body pre code {
+  display: block; padding: 0; background: none; border-radius: 0;
+  color: #abb2bf; font-size: .85em; line-height: 1.6; white-space: pre;
+}
+
+.md-body table {
+  display: block; max-width: 100%; overflow-x: auto;
+  border-collapse: collapse; margin: .8em 0; font-size: .95em;
+}
+.md-body th, .md-body td { border: 1px solid #e4e7ed; padding: 6px 10px; text-align: left; }
+.md-body th { background: #f5f7fa; font-weight: 600; white-space: nowrap; }
+.md-body tbody tr:nth-child(even) { background: #fafafa; }
+
+.md-body hr { border: none; border-top: 1px solid #e4e7ed; margin: 1em 0; }
+.md-body img { max-width: 100%; border-radius: 6px; }

@@ -1,0 +1,81 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg18
+    container_name: aqas-postgres
+    restart: unless-stopped
+    # 适配 2核2G 服务器内存预算，避免空闲时占用过高
+    command: ["postgres", "-c", "shared_buffers=128MB", "-c", "work_mem=4MB", "-c", "maintenance_work_mem=64MB", "-c", "max_connections=50"]
+    environment:
+      TZ: Asia/Shanghai
+      POSTGRES_DB: ${DB_NAME:-aq01}
+      POSTGRES_USER: ${DB_USERNAME:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?请在 .env 中设置 DB_PASSWORD}
+    volumes:
+      # PostgreSQL 18 官方镜像要求挂载 /var/lib/postgresql（而非旧版 /var/lib/postgresql/data）
+      - ./data/postgres:/var/lib/postgresql
+      - ./AQAS/database.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  valkey:
+    image: valkey/valkey:8-alpine
+    container_name: aqas-valkey
+    restart: unless-stopped
+    command: ["valkey-server", "--appendonly", "yes", "--maxmemory", "128mb", "--maxmemory-policy", "volatile-lru", "--requirepass", "${REDIS_PASSWORD:?请在 .env 中设置 REDIS_PASSWORD}"]
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?请在 .env 中设置 REDIS_PASSWORD}
+    volumes:
+      - ./data/valkey:/data
+    healthcheck:
+      test: ["CMD-SHELL", "valkey-cli -a \"$$REDIS_PASSWORD\" ping | grep -q PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    image: aqas-backend:latest
+    build:
+      context: ./AQAS
+      dockerfile: Dockerfile
+    container_name: aqas-backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      valkey:
+        condition: service_healthy
+    environment:
+      TZ: Asia/Shanghai
+      JAVA_OPTS: ${JAVA_OPTS:--Xms256m -Xmx640m}
+      DB_URL: jdbc:postgresql://postgres:5432/${DB_NAME:-aq01}?reWriteBatchedInserts=true&stringtype=unspecified
+      DB_USERNAME: ${DB_USERNAME:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD:?请在 .env 中设置 DB_PASSWORD}
+      REDIS_URL: redis://:${REDIS_PASSWORD:?请在 .env 中设置 REDIS_PASSWORD}@valkey:6379/0
+      JWT_SECRET: ${JWT_SECRET:?请在 .env 中设置 JWT_SECRET}
+      DASHSCOPE_API_KEY: ${DASHSCOPE_API_KEY:?请在 .env 中设置 DASHSCOPE_API_KEY}
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:?请在 .env 中设置 DEEPSEEK_API_KEY}
+      QWEATHER_API_HOST: ${QWEATHER_API_HOST:?请在 .env 中设置 QWEATHER_API_HOST}
+      QWEATHER_KID: ${QWEATHER_KID:?请在 .env 中设置 QWEATHER_KID}
+      QWEATHER_ISS: ${QWEATHER_ISS:?请在 .env 中设置 QWEATHER_ISS}
+      QWEATHER_SUB: ${QWEATHER_SUB:?请在 .env 中设置 QWEATHER_SUB}
+      QWEATHER_PRIVATE_KEY_PATH: /app/secrets/qweather-ed25519-private.pem
+      FILE_UPLOAD_DIR: /app/uploads
+      MYBATIS_PLUS_CONFIGURATION_LOG_IMPL: org.apache.ibatis.logging.nologging.NoLoggingImpl
+    volumes:
+      - ./data/uploads:/app/uploads
+      - ./secrets:/app/secrets:ro
+
+  frontend:
+    image: aqas-frontend:latest
+    build:
+      context: ./aqas-frontend
+      dockerfile: Dockerfile
+    container_name: aqas-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "${HTTP_PORT:-80}:80"
