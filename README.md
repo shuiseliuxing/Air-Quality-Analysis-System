@@ -83,7 +83,3 @@ npm run dev
 - 鉴权：`JWT_SECRET`
 - AI：`DASHSCOPE_API_KEY`、`DEEPSEEK_API_KEY`
 - 和风天气：`QWEATHER_API_HOST`、`QWEATHER_KID`、`QWEATHER_ISS`、`QWEATHER_SUB`、`QWEATHER_PRIVATE_KEY_PATH`
-
-> 切勿将 `.env`、私钥文件或上传数据提交到仓库。
->
-> `database.sql` 内置了用于演示的审核员账号 `audit`（默认密码 `audit123`），正式部署后请及时重置密码或禁用。
